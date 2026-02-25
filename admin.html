@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaCodeLab Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body {
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        .login-box {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .login-box h2 { margin-bottom: 20px; color: #333; }
+        .login-box input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            font-size: 16px;
+        }
+        .login-box button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff6a00, #ee0979);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .login-box .error { color: red; margin-top: 10px; }
+
+        .admin-panel { display: none; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .header h1 { font-size: 28px; background: linear-gradient(135deg, #ff6a00, #ee0979); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logout-btn {
+            padding: 10px 20px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: white;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            transition: 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #ff6a00, #ee0979);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Dashboard Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .stat-card h3 { font-size: 14px; color: #666; margin-bottom: 10px; }
+        .stat-card .number { font-size: 32px; font-weight: 700; color: #333; }
+
+        .add-btn {
+            padding: 12px 24px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        /* Product & Banner Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 1px solid #eee;
+        }
+        .card img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+        }
+        .card-info {
+            padding: 15px;
+        }
+        .card-info h3 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+        .card-info p {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #0072ff;
+            color: white;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge.live { background: #28a745; }
+        .badge.hidden { background: #dc3545; }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .actions button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .edit-btn { background: #ffc107; color: #000; }
+        .delete-btn { background: #dc3545; color: white; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 24px;
+            padding: 30px;
+            position: relative;
+        }
+        .modal-content h2 { margin-bottom: 20px; }
+        .modal-content .close {
+            position: absolute;
+            top: 20px; right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkbox-group input {
+            width: auto;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff6a00, #ee0979);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .image-preview {
+            max-width: 100%;
+            max-height: 150px;
+            margin-top: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box" id="loginBox">
+        <h2>Admin Login</h2>
+        <input type="password" id="passwordInput" placeholder="Enter password">
+        <button onclick="login()">Login</button>
+        <div id="loginError" class="error"></div>
+    </div>
+
+    <div class="admin-panel" id="adminPanel">
+        <div class="header">
+            <h1>JavaCodeLab Admin</h1>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('products')">Products</div>
+            <div class="tab" onclick="switchTab('banners')">Banners</div>
+        </div>
+
+        <!-- Dashboard Stats (Products) -->
+        <div id="productsStats" class="stats">
+            <div class="stat-card"><h3>Total Products</h3><div class="number" id="totalProducts">0</div></div>
+            <div class="stat-card"><h3>Live Products</h3><div class="number" id="liveProducts">0</div></div>
+            <div class="stat-card"><h3>Hidden Products</h3><div class="number" id="hiddenProducts">0</div></div>
+        </div>
+
+        <!-- Dashboard Stats (Banners) -->
+        <div id="bannersStats" class="stats" style="display: none;">
+            <div class="stat-card"><h3>Total Banners</h3><div class="number" id="totalBanners">0</div></div>
+            <div class="stat-card"><h3>Active Banners</h3><div class="number" id="activeBanners">0</div></div>
+            <div class="stat-card"><h3>Inactive Banners</h3><div class="number" id="inactiveBanners">0</div></div>
+        </div>
+
+        <!-- Products Section -->
+        <div id="productsSection">
+            <button class="add-btn" onclick="openProductModal()"><i class="fas fa-plus"></i> Add New Product</button>
+            <div id="productsList" class="grid">Loading...</div>
+        </div>
+
+        <!-- Banners Section (initially hidden) -->
+        <div id="bannersSection" style="display: none;">
+            <button class="add-btn" onclick="openBannerModal()"><i class="fas fa-plus"></i> Add New Banner</button>
+            <div id="bannersList" class="grid">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Modal for Product add/edit -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('productModal')">&times;</span>
+            <h2 id="productModalTitle">Add Product</h2>
+            <form id="productForm">
+                <input type="hidden" id="productId">
+                
+                <div class="form-group">
+                    <label>Title *</label>
+                    <input type="text" id="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description *</label>
+                    <textarea id="description" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Image URL *</label>
+                    <input type="url" id="image" oninput="showImagePreview(this.value, 'productImagePreview')" required>
+                    <img class="image-preview" id="productImagePreview" src="#" alt="Preview">
+                </div>
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select id="category" required>
+                        <option value="App">App</option>
+                        <option value="Prompt">Prompt</option>
+                        <option value="Game">Game</option>
+                        <option value="YT collab">YT collab</option>
+                    </select>
+                </div>
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="live" checked>
+                    <label>Live (visible to users)</label>
+                </div>
+                <div class="form-group">
+                    <label>Introduction</label>
+                    <textarea id="introduction"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>What It Does</label>
+                    <textarea id="whatItDoes"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Features (one per line)</label>
+                    <textarea id="features" placeholder="Feature 1&#10;Feature 2&#10;Feature 3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>How It Works (one step per line)</label>
+                    <textarea id="howItWorks" placeholder="Step 1&#10;Step 2&#10;Step 3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Use Cases</label>
+                    <textarea id="useCases"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Pros and Limitations</label>
+                    <textarea id="prosLimitations"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Disclaimer (optional)</label>
+                    <textarea id="disclaimer"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Prompt Link (URL)</label>
+                    <input type="url" id="promptLink">
+                </div>
+                <div class="form-group">
+                    <label>Source Code Link (URL)</label>
+                    <input type="url" id="sourceLink">
+                </div>
+                
+                <button type="submit" class="submit-btn">Save Product</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Banner add/edit -->
+    <div class="modal" id="bannerModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('bannerModal')">&times;</span>
+            <h2 id="bannerModalTitle">Add Banner</h2>
+            <form id="bannerForm">
+                <input type="hidden" id="bannerId">
+                
+                <div class="form-group">
+                    <label>Title *</label>
+                    <input type="text" id="bannerTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Image URL *</label>
+                    <input type="url" id="bannerImage" oninput="showImagePreview(this.value, 'bannerImagePreview')" required>
+                    <img class="image-preview" id="bannerImagePreview" src="#" alt="Preview">
+                </div>
+                <div class="form-group">
+                    <label>Link (optional)</label>
+                    <input type="url" id="bannerLink" placeholder="https://...">
+                </div>
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="bannerActive" checked>
+                    <label>Active (visible in slideshow)</label>
+                </div>
+                
+                <button type="submit" class="submit-btn">Save Banner</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 🔥 NEW FIREBASE CONFIG
+        const firebaseConfig = {
+  apiKey: "AIzaSyClsk69dbNmuPuPyIIxwDGjyArVjlSPRqM",
+  authDomain: "app-app-53c53.firebaseapp.com",
+  databaseURL: "https://app-app-53c53-default-rtdb.firebaseio.com",
+  projectId: "app-app-53c53",
+  storageBucket: "app-app-53c53.firebasestorage.app",
+  messagingSenderId: "1048965666113",
+  appId: "1:1048965666113:web:a37b0e28a8517c9e363dc0"
+};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Simple login with password "321"
+        function login() {
+            const pwd = document.getElementById('passwordInput').value;
+            if (pwd === '321') {
+                localStorage.setItem('adminLoggedIn', 'true');
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadProducts();
+                loadBanners();
+            } else {
+                document.getElementById('loginError').innerText = 'Wrong password';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('adminLoggedIn');
+            document.getElementById('loginBox').style.display = 'block';
+            document.getElementById('adminPanel').style.display = 'none';
+        }
+
+        // Check login status on load
+        (function() {
+            if (localStorage.getItem('adminLoggedIn') === 'true') {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadProducts();
+                loadBanners();
+            }
+        })();
+
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (tab === 'products') {
+                document.querySelector('.tab').classList.add('active');
+                document.getElementById('productsStats').style.display = 'grid';
+                document.getElementById('bannersStats').style.display = 'none';
+                document.getElementById('productsSection').style.display = 'block';
+                document.getElementById('bannersSection').style.display = 'none';
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('productsStats').style.display = 'none';
+                document.getElementById('bannersStats').style.display = 'grid';
+                document.getElementById('productsSection').style.display = 'none';
+                document.getElementById('bannersSection').style.display = 'block';
+            }
+        }
+
+        // ---------- PRODUCTS ----------
+        function updateProductStats(products) {
+            const total = products.length;
+            const live = products.filter(p => p.live).length;
+            const hidden = total - live;
+            document.getElementById('totalProducts').innerText = total;
+            document.getElementById('liveProducts').innerText = live;
+            document.getElementById('hiddenProducts').innerText = hidden;
+        }
+
+        function loadProducts() {
+            db.collection('products').onSnapshot(snapshot => {
+                const list = document.getElementById('productsList');
+                if (snapshot.empty) {
+                    list.innerHTML = '<p style="grid-column:1/-1; text-align:center;">No products yet.</p>';
+                    updateProductStats([]);
+                    return;
+                }
+                let products = [];
+                let html = '';
+                snapshot.forEach(doc => {
+                    const p = doc.data();
+                    p.id = doc.id;
+                    products.push(p);
+                    html += `
+                        <div class="card">
+                            <img src="${p.image || 'https://via.placeholder.com/300x160'}" alt="${p.title}">
+                            <div class="card-info">
+                                <h3>${p.title}</h3>
+                                <p>${p.description?.substring(0,60)}...</p>
+                                <span class="badge ${p.live ? 'live' : 'hidden'}">${p.live ? 'LIVE' : 'HIDDEN'}</span>
+                                <span class="badge">${p.category || 'Uncategorized'}</span>
+                                <div class="actions">
+                                    <button class="edit-btn" onclick="editProduct('${doc.id}')">Edit</button>
+                                    <button class="delete-btn" onclick="deleteProduct('${doc.id}')">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                list.innerHTML = html;
+                updateProductStats(products);
+            }, error => {
+                console.error("Firestore error:", error);
+                document.getElementById('productsList').innerHTML = '<p style="color:red;">Error loading products. Check console.</p>';
+            });
+        }
+
+        function openProductModal(id = null) {
+            document.getElementById('productModal').classList.add('active');
+            if (!id) {
+                document.getElementById('productModalTitle').innerText = 'Add Product';
+                document.getElementById('productForm').reset();
+                document.getElementById('productId').value = '';
+                document.getElementById('live').checked = true;
+                document.getElementById('productImagePreview').style.display = 'none';
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Handle product form submit
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('productId').value;
+            const data = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                image: document.getElementById('image').value,
+                category: document.getElementById('category').value,
+                live: document.getElementById('live').checked,
+                introduction: document.getElementById('introduction').value,
+                whatItDoes: document.getElementById('whatItDoes').value,
+                features: document.getElementById('features').value,
+                howItWorks: document.getElementById('howItWorks').value,
+                useCases: document.getElementById('useCases').value,
+                prosLimitations: document.getElementById('prosLimitations').value,
+                disclaimer: document.getElementById('disclaimer').value,
+                promptLink: document.getElementById('promptLink').value,
+                sourceLink: document.getElementById('sourceLink').value
+            };
+
+            try {
+                if (id) {
+                    await db.collection('products').doc(id).update(data);
+                    alert('Product updated successfully!');
+                } else {
+                    await db.collection('products').add(data);
+                    alert('Product added successfully!');
+                }
+                closeModal('productModal');
+            } catch (err) {
+                alert('Error saving: ' + err.message);
+            }
+        });
+
+        async function editProduct(id) {
+            const doc = await db.collection('products').doc(id).get();
+            if (!doc.exists) return;
+            const p = doc.data();
+            
+            document.getElementById('productModalTitle').innerText = 'Edit Product';
+            document.getElementById('productId').value = id;
+            document.getElementById('title').value = p.title || '';
+            document.getElementById('description').value = p.description || '';
+            document.getElementById('image').value = p.image || '';
+            showImagePreview(p.image || '', 'productImagePreview');
+            document.getElementById('category').value = p.category || 'App';
+            document.getElementById('live').checked = p.live || false;
+            document.getElementById('introduction').value = p.introduction || '';
+            document.getElementById('whatItDoes').value = p.whatItDoes || '';
+            document.getElementById('features').value = p.features || '';
+            document.getElementById('howItWorks').value = p.howItWorks || '';
+            document.getElementById('useCases').value = p.useCases || '';
+            document.getElementById('prosLimitations').value = p.prosLimitations || '';
+            document.getElementById('disclaimer').value = p.disclaimer || '';
+            document.getElementById('promptLink').value = p.promptLink || '';
+            document.getElementById('sourceLink').value = p.sourceLink || '';
+            
+            openProductModal(id);
+        }
+
+        async function deleteProduct(id) {
+            if (confirm('Are you sure?')) {
+                await db.collection('products').doc(id).delete();
+                alert('Product deleted.');
+            }
+        }
+
+        // ---------- BANNERS ----------
+        function updateBannerStats(banners) {
+            const total = banners.length;
+            const active = banners.filter(b => b.active).length;
+            const inactive = total - active;
+            document.getElementById('totalBanners').innerText = total;
+            document.getElementById('activeBanners').innerText = active;
+            document.getElementById('inactiveBanners').innerText = inactive;
+        }
+
+        function loadBanners() {
+            db.collection('banners').onSnapshot(snapshot => {
+                const list = document.getElementById('bannersList');
+                if (snapshot.empty) {
+                    list.innerHTML = '<p style="grid-column:1/-1; text-align:center;">No banners yet.</p>';
+                    updateBannerStats([]);
+                    return;
+                }
+                let banners = [];
+                let html = '';
+                snapshot.forEach(doc => {
+                    const b = doc.data();
+                    b.id = doc.id;
+                    banners.push(b);
+                    html += `
+                        <div class="card">
+                            <img src="${b.image || 'https://via.placeholder.com/300x160'}" alt="${b.title}">
+                            <div class="card-info">
+                                <h3>${b.title}</h3>
+                                <p>Link: ${b.link ? b.link.substring(0,30) + '...' : 'No link'}</p>
+                                <span class="badge ${b.active ? 'live' : 'hidden'}">${b.active ? 'ACTIVE' : 'INACTIVE'}</span>
+                                <div class="actions">
+                                    <button class="edit-btn" onclick="editBanner('${doc.id}')">Edit</button>
+                                    <button class="delete-btn" onclick="deleteBanner('${doc.id}')">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                list.innerHTML = html;
+                updateBannerStats(banners);
+            }, error => {
+                console.error("Firestore error:", error);
+                document.getElementById('bannersList').innerHTML = '<p style="color:red;">Error loading banners. Check console.</p>';
+            });
+        }
+
+        function openBannerModal(id = null) {
+            document.getElementById('bannerModal').classList.add('active');
+            if (!id) {
+                document.getElementById('bannerModalTitle').innerText = 'Add Banner';
+                document.getElementById('bannerForm').reset();
+                document.getElementById('bannerId').value = '';
+                document.getElementById('bannerActive').checked = true;
+                document.getElementById('bannerImagePreview').style.display = 'none';
+            }
+        }
+
+        // Handle banner form submit
+        document.getElementById('bannerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('bannerId').value;
+            const data = {
+                title: document.getElementById('bannerTitle').value,
+                image: document.getElementById('bannerImage').value,
+                link: document.getElementById('bannerLink').value || '',
+                active: document.getElementById('bannerActive').checked
+            };
+
+            try {
+                if (id) {
+                    await db.collection('banners').doc(id).update(data);
+                    alert('Banner updated successfully!');
+                } else {
+                    await db.collection('banners').add(data);
+                    alert('Banner added successfully!');
+                }
+                closeModal('bannerModal');
+            } catch (err) {
+                alert('Error saving: ' + err.message);
+            }
+        });
+
+        async function editBanner(id) {
+            const doc = await db.collection('banners').doc(id).get();
+            if (!doc.exists) return;
+            const b = doc.data();
+            
+            document.getElementById('bannerModalTitle').innerText = 'Edit Banner';
+            document.getElementById('bannerId').value = id;
+            document.getElementById('bannerTitle').value = b.title || '';
+            document.getElementById('bannerImage').value = b.image || '';
+            showImagePreview(b.image || '', 'bannerImagePreview');
+            document.getElementById('bannerLink').value = b.link || '';
+            document.getElementById('bannerActive').checked = b.active || false;
+            
+            openBannerModal(id);
+        }
+
+        async function deleteBanner(id) {
+            if (confirm('Are you sure?')) {
+                await db.collection('banners').doc(id).delete();
+                alert('Banner deleted.');
+            }
+        }
+
+        // Image preview helper
+        function showImagePreview(url, previewId) {
+            const preview = document.getElementById(previewId);
+            if (url) {
+                preview.src = url;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
